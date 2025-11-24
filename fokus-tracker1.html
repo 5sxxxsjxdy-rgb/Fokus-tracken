@@ -1,0 +1,1670 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fokus Tracker</title>
+    <link rel="apple-touch-icon" href="https://user-gen-media-assets.s3.amazonaws.com/seedream_images/3959fef9-2a5b-4909-8cd5-0316bc885608.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Fokus Tracker">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            padding-bottom: 120px;
+        }
+
+        .container {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 24px 20px 140px;
+        }
+
+        h1 {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 28px;
+        }
+
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        .date-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .date-bar button {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 10px 14px;
+            border-radius: 12px;
+        }
+
+        .date-bar-info {
+            text-align: center;
+            flex: 1;
+        }
+
+        .date-subtitle {
+            font-size: 12px;
+            opacity: 0.7;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        #current-date-label {
+            font-size: 18px;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        .stats {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            flex: 1;
+            min-width: 120px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 16px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-bottom: 5px;
+            letter-spacing: 0.08em;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .section-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 24px;
+            padding: 20px;
+            margin: 16px 0;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            padding: 10px;
+        }
+
+        .section-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .arrow {
+            transition: transform 0.3s ease;
+        }
+
+        .arrow.rotated {
+            transform: rotate(180deg);
+        }
+
+        .section-content {
+            padding: 15px 10px;
+            display: none;
+        }
+
+        .section-content.expanded {
+            display: block;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin: 8px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+        }
+
+        .task-item-wrapper {
+            margin-bottom: 8px;
+        }
+
+        .task-note {
+            display: none;
+            margin-top: 8px;
+        }
+
+        .task-note.visible {
+            display: block;
+        }
+
+        .time-note {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .time-note input[type="time"] {
+            text-align: center;
+        }
+
+        .task-note small {
+            display: block;
+            margin-top: 6px;
+            opacity: 0.65;
+        }
+
+        .task-note label {
+            display: block;
+            font-size: 12px;
+            opacity: 0.7;
+            margin-bottom: 4px;
+        }
+
+        .task-checkbox {
+            width: 24px;
+            height: 24px;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+            margin-right: 12px;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .task-checkbox.checked {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .task-checkbox.checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 16px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        input[type="time"], input[type="number"] {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button.ghost-button {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        button.danger-button {
+            background: linear-gradient(135deg, #ff4b2b, #ff416c);
+        }
+
+        .star-rating {
+            display: flex;
+            gap: 5px;
+            font-size: 26px;
+        }
+
+        .star {
+            cursor: pointer;
+            opacity: 0.3;
+            transition: all 0.2s ease;
+        }
+
+        .star.active {
+            opacity: 1;
+        }
+
+        .emoji-selector {
+            display: flex;
+            gap: 10px;
+            font-size: 32px;
+            flex-wrap: wrap;
+        }
+
+        .emoji {
+            cursor: pointer;
+            opacity: 0.5;
+            transition: all 0.2s ease;
+        }
+
+        .emoji.selected {
+            opacity: 1;
+            transform: scale(1.15);
+        }
+
+        .field-group {
+            margin: 15px 0;
+        }
+
+        .field-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .time-slot {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr) 1.4fr auto;
+            gap: 10px;
+            margin: 10px 0;
+            align-items: center;
+        }
+
+        .delete-btn {
+            background: rgba(255, 68, 68, 0.9);
+            padding: 10px 12px;
+            font-size: 12px;
+        }
+
+        .add-button {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-around;
+            padding: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item.active {
+            opacity: 1;
+        }
+
+        .nav-icon {
+            font-size: 24px;
+        }
+
+        .session-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .deepwork-session {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .session-headline {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+
+        .muted {
+            opacity: 0.6;
+            font-size: 14px;
+        }
+
+        .gratitude-entry {
+            padding: 12px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            margin: 8px 0;
+        }
+
+        .gratitude-entry small {
+            display: block;
+            opacity: 0.6;
+            margin-top: 6px;
+            font-size: 12px;
+        }
+
+        .week-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .week-nav button {
+            flex: 0 0 auto;
+            padding: 10px 16px;
+        }
+
+        #week-label {
+            text-align: center;
+            flex: 1;
+            font-weight: 600;
+        }
+
+        .week-day-card {
+            padding: 14px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            margin-top: 12px;
+            border: 1px solid transparent;
+        }
+
+        .week-day-card.week-day-success {
+            border-color: rgba(102, 126, 234, 0.7);
+        }
+
+        .week-day-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .week-day-name {
+            font-size: 14px;
+            opacity: 0.7;
+            text-transform: uppercase;
+        }
+
+        .week-day-date {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .week-day-mood {
+            font-size: 26px;
+        }
+
+        .week-day-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 14px;
+            opacity: 0.85;
+        }
+
+        .reorder-controls {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: -10px;
+            margin-bottom: 6px;
+        }
+
+        .reorder-controls button {
+            width: 44px;
+            padding: 8px;
+            font-size: 18px;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            font-size: 12px;
+        }
+
+        .deepwork-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            margin-bottom: 15px;
+        }
+
+        .sport-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            margin-bottom: 15px;
+        }
+
+        .sport-details {
+            display: none;
+        }
+
+        .sport-details.visible {
+            display: block;
+        }
+
+        .sport-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+        }
+
+        .sport-select {
+            position: relative;
+        }
+
+        .section-hint {
+            font-size: 13px;
+            opacity: 0.6;
+            margin-top: 8px;
+        }
+
+        @media (max-width: 540px) {
+            .time-slot {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-auto-rows: auto;
+            }
+
+            .time-slot input[type="text"] {
+                grid-column: span 2;
+            }
+
+            .date-bar {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="date-bar">
+            <button type="button" class="ghost-button" onclick="shiftDay(-1)">←</button>
+            <div class="date-bar-info">
+                <p class="date-subtitle">Dein Fokus-Tag</p>
+                <p id="current-date-label"></p>
+            </div>
+            <button type="button" class="ghost-button" onclick="shiftDay(1)">→</button>
+        </div>
+
+        <div id="view-home" class="view active">
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-label">STREAK</div>
+                    <div class="stat-value" id="streak">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">TAGE GESAMT</div>
+                    <div class="stat-value" id="total-days">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">ERFOLGSRATE</div>
+                    <div class="stat-value" id="success-rate">0%</div>
+                </div>
+            </div>
+            <div id="sections-container"></div>
+        </div>
+
+        <div id="view-gratitude" class="view">
+            <div class="section-card">
+                <h3>❤️ Heute festgehalten</h3>
+                <p class="section-hint">Trage deine Dankbarkeit direkt in der Abendroutine ein.</p>
+                <div id="gratitude-list" class="muted">Noch keine Einträge heute.</div>
+            </div>
+            <div class="section-card">
+                <h3>Sammlung</h3>
+                <div class="section-hint">Alle Dankbarkeiten nach Tagen sortiert.</div>
+                <div id="gratitude-collection" class="muted">Noch keine Einträge.</div>
+            </div>
+        </div>
+
+        <div id="view-weeks" class="view">
+            <div class="section-card">
+                <div class="week-nav">
+                    <button type="button" class="ghost-button" onclick="changeWeek(-1)">←</button>
+                    <div id="week-label">–</div>
+                    <button type="button" class="ghost-button" onclick="changeWeek(1)">→</button>
+                </div>
+                <div class="section-hint">Sieben Tage Überblick inkl. Deep Work, Schlaf & Stimmung.</div>
+                <div id="week-days"></div>
+            </div>
+        </div>
+
+        <div id="view-more" class="view">
+            <div class="section-card">
+                <h3>🧱 Bearbeitungsmodus</h3>
+                <p class="section-hint">Verschiebe die Reihenfolge deiner Sektionen mit den Pfeilen.</p>
+                <button type="button" id="edit-mode-btn" onclick="toggleEditMode()">Bearbeitungsmodus aktivieren</button>
+            </div>
+            <div class="section-card">
+                <h3>💾 Datensicherung</h3>
+                <div class="field-group">
+                    <label>Backup erstellen</label>
+                    <button type="button" class="ghost-button" onclick="exportData()">Daten in Zwischenablage</button>
+                </div>
+                <div class="field-group">
+                    <label>Alles löschen</label>
+                    <button type="button" class="danger-button" onclick="resetData()">Zurücksetzen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="showView('home', event)">
+            <div class="nav-icon">🏠</div>
+            <div>Heute</div>
+        </div>
+        <div class="nav-item" onclick="showView('gratitude', event)">
+            <div class="nav-icon">❤️</div>
+            <div>Dankbarkeit</div>
+        </div>
+        <div class="nav-item" onclick="showView('weeks', event)">
+            <div class="nav-icon">📅</div>
+            <div>Wochen</div>
+        </div>
+        <div class="nav-item" onclick="showView('more', event)">
+            <div class="nav-icon">⚙️</div>
+            <div>Mehr</div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'fokusTrackerComplete_v2';
+
+        function cloneState(value) {
+            if (typeof structuredClone === 'function') {
+                try {
+                    return structuredClone(value);
+                } catch (error) {
+                    console.warn('Structured clone failed, falling back to JSON clone.', error);
+                }
+            }
+            return JSON.parse(JSON.stringify(value));
+        }
+
+        const SECTIONS = [
+            { id: 'dayPlanning', title: '📅 Tagesplanung für Morgen', type: 'planning' },
+            { id: 'sleep', title: '😴 Schlaf-Bewertung', type: 'sleep' },
+            {
+                id: 'morning',
+                title: '🌅 Morgenroutine',
+                tasks: [
+                    '5 Min Sonnenlicht',
+                    'Kalte Dusche (2-3 Min)',
+                    '500ml Wasser trinken',
+                    'Bett machen',
+                    'Liegestütze/Planks',
+                    'Dehnübungen (5-10 Min)',
+                    'Proteinreiches Frühstück'
+                ]
+            },
+            {
+                id: 'day',
+                title: '☀️ Tagsüber',
+                tasks: [
+                    {
+                        storageKey: 'day-uni-time',
+                        label: 'Uni-Zeit eintragen',
+                        noteType: 'timeRange',
+                        notePlaceholder: 'Kurznotiz zu Vorlesungen'
+                    },
+                    'Fokussiert in Vorlesungen',
+                    'Mindestens 2L Wasser',
+                    'Mittagspause ohne Handy',
+                    'Spaziergang ohne Musik'
+                ]
+            },
+            { id: 'deepWork', title: '🎯 Deep Work Sessions', type: 'deepwork' },
+            { id: 'uniFocus', title: '🎯 Uni Fokus Rating', type: 'rating' },
+            { id: 'dailyGoals', title: '📝 3 Wichtigste Aufgaben Heute', type: 'textarea', fieldKey: 'dailyGoals', placeholder: 'Deine Top 3 Prioritäten...' },
+            {
+                id: 'evening',
+                title: '🌙 Abendroutine',
+                tasks: [
+                    '22:30 - Handy weggelegt',
+                    'Lichter gedimmt',
+                    'Dehnübungen',
+                    {
+                        storageKey: 'evening-gratitude',
+                        label: 'Dankbarkeits-Journaling',
+                        noteType: 'textarea',
+                        notePlaceholder: 'Wofür bist du heute dankbar?',
+                        syncGratitude: true
+                    },
+                    'Lesen (15 Min)',
+                    'Mouth Taping (optional)',
+                    '23:30 - Licht aus'
+                ]
+            },
+            { id: 'sport', title: '💪 Sport & Training', type: 'sport' },
+            { id: 'mood', title: '😊 Wie war dein Tag?', type: 'mood' }
+        ];
+
+        const TASK_META = {};
+
+        function normalizeSectionTasks() {
+            SECTIONS.forEach(section => {
+                if (!Array.isArray(section.tasks)) return;
+                section.tasks = section.tasks.map((task, index) => {
+                    const config = typeof task === 'string' ? { label: task } : { ...task };
+                    if (!config.storageKey) {
+                        config.storageKey = `${section.id}-${index}`;
+                    }
+                    TASK_META[config.storageKey] = config;
+                    return config;
+                });
+            });
+        }
+
+        normalizeSectionTasks();
+
+        const SPORT_OPTIONS = [
+            { value: 'soccer', label: 'Fußball' },
+            { value: 'gym', label: 'Fitnessstudio' },
+            { value: 'running', label: 'Laufen' },
+            { value: 'other', label: 'Sonstige' }
+        ];
+
+        const SECTION_LOOKUP = Object.fromEntries(SECTIONS.map(section => [section.id, section]));
+        const CHECKBOX_TASK_COUNT = SECTIONS.reduce((count, section) => count + (section.tasks ? section.tasks.length : 0), 0);
+        const WEEKDAY_NAMES = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+        const defaultDayTemplate = () => ({
+            tasks: {},
+            taskNotes: {},
+            planning: [],
+            sleep: {
+                hours: '',
+                minutes: '',
+                quality: 0,
+                feeling: '',
+                notes: '',
+                bedTime: '',
+                wakeTime: ''
+            },
+            deepWork: {
+                enabled: false,
+                sessions: []
+            },
+            fields: {
+                dailyGoals: '',
+                sportLog: ''
+            },
+            sport: {
+                done: false,
+                type: '',
+                customType: '',
+                durationFrom: '',
+                durationTo: '',
+                notes: '',
+                rating: 0
+            },
+            uniFocus: 0,
+            mood: '',
+            gratitude: []
+        });
+
+        const appStateDefaults = {
+            version: 2,
+            currentDate: getLocalDateString(),
+            days: {},
+            sectionOrder: SECTIONS.map(section => section.id),
+            sectionState: {},
+            weekOffset: 0,
+            editMode: false
+        };
+
+        let appData = cloneState(appStateDefaults);
+
+        function getLocalDateString(date = new Date()) {
+            const offset = date.getTimezoneOffset() * 60000;
+            return new Date(date.getTime() - offset).toISOString().split('T')[0];
+        }
+
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appData = Object.assign(cloneState(appStateDefaults), parsed);
+                    return;
+                }
+            } catch (error) {
+                console.error('LOAD FAILED', error);
+            }
+            appData = cloneState(appStateDefaults);
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (error) {
+                console.error('SAVE FAILED', error);
+            }
+        }
+
+        function ensureSectionOrder() {
+            const defaultOrder = SECTIONS.map(section => section.id);
+            if (!Array.isArray(appData.sectionOrder) || !appData.sectionOrder.length) {
+                appData.sectionOrder = [...defaultOrder];
+                return;
+            }
+            const filtered = appData.sectionOrder.filter(id => defaultOrder.includes(id));
+            defaultOrder.forEach(id => {
+                if (!filtered.includes(id)) {
+                    filtered.push(id);
+                }
+            });
+            appData.sectionOrder = filtered;
+        }
+
+        function getDayData(date = appData.currentDate) {
+            if (!appData.days[date]) {
+                appData.days[date] = defaultDayTemplate();
+            } else {
+                const day = appData.days[date];
+                const template = defaultDayTemplate();
+                const sleepData = day.sleep || {};
+                const deepWorkData = day.deepWork || {};
+                const fieldData = day.fields || {};
+                const sessions = Array.isArray(deepWorkData.sessions) ? deepWorkData.sessions : [];
+                const taskNotes = day.taskNotes || {};
+                const sportData = day.sport || {};
+
+                appData.days[date] = {
+                    ...template,
+                    ...day,
+                    taskNotes: { ...template.taskNotes, ...taskNotes },
+                    sleep: { ...template.sleep, ...sleepData },
+                    deepWork: {
+                        ...template.deepWork,
+                        ...deepWorkData,
+                        sessions
+                    },
+                    fields: { ...template.fields, ...fieldData },
+                    sport: { ...template.sport, ...sportData }
+                };
+            }
+            return appData.days[date];
+        }
+
+        function getTodayData() {
+            return getDayData(appData.currentDate);
+        }
+
+        function renderSections() {
+            ensureSectionOrder();
+            const container = document.getElementById('sections-container');
+            if (!container) return;
+            container.innerHTML = '';
+            const dayData = getTodayData();
+
+            appData.sectionOrder.forEach(sectionId => {
+                const section = SECTION_LOOKUP[sectionId];
+                if (!section) return;
+
+                const sectionEl = document.createElement('div');
+                sectionEl.className = 'section-card';
+
+                const headerEl = document.createElement('div');
+                headerEl.className = 'section-header';
+                headerEl.setAttribute('onclick', `toggleSection('${section.id}')`);
+                headerEl.innerHTML = `
+                    <h3>${section.title}</h3>
+                    <span class="arrow ${appData.sectionState[section.id] === false ? '' : 'rotated'}" id="arrow-${section.id}">▼</span>
+                `;
+
+                const contentEl = document.createElement('div');
+                contentEl.className = 'section-content';
+                contentEl.id = `content-${section.id}`;
+
+                if (appData.sectionState[section.id] !== false) {
+                    contentEl.classList.add('expanded');
+                }
+                contentEl.innerHTML = renderSectionContent(section, dayData);
+
+                sectionEl.appendChild(headerEl);
+
+                if (appData.editMode) {
+                    const reorderControls = document.createElement('div');
+                    reorderControls.className = 'reorder-controls';
+                    reorderControls.innerHTML = `
+                        <button type="button" onclick="moveSection('${section.id}', -1)">↑</button>
+                        <button type="button" onclick="moveSection('${section.id}', 1)">↓</button>
+                    `;
+                    sectionEl.appendChild(reorderControls);
+                }
+
+                sectionEl.appendChild(contentEl);
+                container.appendChild(sectionEl);
+            });
+        }
+
+        function renderSectionContent(section, dayData) {
+            if (section.type === 'planning') {
+                return renderPlanningSection(dayData);
+            }
+            if (section.type === 'sleep') {
+                return renderSleepSection(dayData);
+            }
+            if (section.type === 'deepwork') {
+                return renderDeepWorkSection(dayData);
+            }
+            if (section.type === 'rating') {
+                return renderRatingSection(dayData);
+            }
+            if (section.type === 'mood') {
+                return renderMoodSection(dayData);
+            }
+            if (section.type === 'textarea') {
+                return renderTextareaSection(dayData, section.fieldKey, section.placeholder || 'Notizen ...');
+            }
+            if (section.type === 'sport') {
+                return renderSportSection(dayData);
+            }
+            if (section.tasks) {
+                return section.tasks
+                    .map((taskConfig, index) => {
+                        const config = typeof taskConfig === 'string' ? { label: taskConfig, storageKey: `${section.id}-${index}` } : taskConfig;
+                        const taskId = config.storageKey || `${section.id}-${index}`;
+                        const done = !!dayData.tasks[taskId];
+                        const noteData = (dayData.taskNotes && dayData.taskNotes[taskId]) || {};
+                        return `
+                            <div class="task-item-wrapper">
+                                <div class="task-item">
+                                    <div class="task-checkbox ${done ? 'checked' : ''}" data-task="${taskId}" onclick="toggleTask('${taskId}')"></div>
+                                    <span>${escapeHtml(config.label || '')}</span>
+                                </div>
+                                ${renderTaskNoteContent(config, taskId, noteData, done)}
+                            </div>
+                        `;
+                    })
+                    .join('');
+            }
+            return '<p class="muted">Inhalt wird geladen ...</p>';
+        }
+
+        function renderPlanningSection(dayData) {
+            const slots = dayData.planning || [];
+            const slotsMarkup = slots.length
+                ? slots
+                    .map((slot, index) => `
+                        <div class="time-slot">
+                            <input type="time" value="${slot.from || ''}" oninput="updatePlanningSlot(${index}, 'from', this.value)">
+                            <input type="time" value="${slot.to || ''}" oninput="updatePlanningSlot(${index}, 'to', this.value)">
+                            <input type="text" placeholder="Aktivität" value="${escapeHtml(slot.activity)}" oninput="updatePlanningSlot(${index}, 'activity', this.value)">
+                            <button type="button" class="delete-btn" onclick="deletePlanningSlot(${index})">✕</button>
+                        </div>
+                    `)
+                    .join('')
+                : '<p class="muted">Noch keine Zeitslots. Lege deinen perfekten Tag fest.</p>';
+
+            return `
+                ${slotsMarkup}
+                <button type="button" class="add-button" onclick="addPlanningSlot()">+ Zeitslot hinzufügen</button>
+            `;
+        }
+
+        function renderSleepSection(dayData) {
+            const sleep = dayData.sleep;
+            return `
+                <div class="field-group">
+                    <label>Schlafdauer</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="number" min="0" max="24" placeholder="Stunden" value="${sleep.hours}" oninput="updateSleepField('hours', this.value)">
+                        <input type="number" min="0" max="59" placeholder="Minuten" value="${sleep.minutes}" oninput="updateSleepField('minutes', this.value)">
+                    </div>
+                </div>
+                <div class="field-group">
+                    <label>Qualität</label>
+                    <div class="star-rating">
+                        ${[1, 2, 3, 4, 5].map(value => `
+                            <span class="star sleep-star ${sleep.quality >= value ? 'active' : ''}" data-value="${value}" onclick="updateSleepQuality(${value})">
+                                ⭐
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="field-group">
+                    <label>Gefühl</label>
+                    <div class="emoji-selector">
+                        ${['😴', '😪', '😐', '🙂', '😊'].map(emoji => `
+                            <span class="emoji sleep-emoji ${sleep.feeling === emoji ? 'selected' : ''}" onclick="updateSleepFeeling('${emoji}')">${emoji}</span>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="field-group">
+                    <label>Notizen</label>
+                    <textarea rows="3" placeholder="Wie war dein Schlaf?" oninput="updateSleepField('notes', this.value)">${escapeHtml(sleep.notes)}</textarea>
+                </div>
+                <div class="field-group">
+                    <label>Zu Bett</label>
+                    <input type="time" value="${sleep.bedTime}" oninput="updateSleepField('bedTime', this.value)">
+                </div>
+                <div class="field-group">
+                    <label>Aufgestanden</label>
+                    <input type="time" value="${sleep.wakeTime}" oninput="updateSleepField('wakeTime', this.value)">
+                </div>
+            `;
+        }
+
+        function renderDeepWorkSection(dayData) {
+            const deepWork = dayData.deepWork;
+            const sessions = deepWork.sessions || [];
+            const sessionsMarkup = sessions.length
+                ? sessions
+                    .map((session, index) => `
+                        <div class="deepwork-session">
+                            <div class="session-headline">
+                                <span>Session ${index + 1}</span>
+                                <button type="button" class="delete-btn" onclick="removeDeepWorkSession(${index})">✕</button>
+                            </div>
+                            <input type="text" placeholder="Was hast du gemacht?" value="${escapeHtml(session.what)}" oninput="updateDeepWorkSession(${index}, 'what', this.value)">
+                            <input type="text" placeholder="Dauer (z.B. 2x60 Min)" value="${escapeHtml(session.duration)}" oninput="updateDeepWorkSession(${index}, 'duration', this.value)">
+                            <select onchange="updateDeepWorkSession(${index}, 'focus', this.value)">
+                                ${[1, 2, 3, 4, 5].map(level => `
+                                    <option value="${level}" ${Number(session.focus || 0) === level ? 'selected' : ''}>Fokus-Level ${level}</option>
+                                `).join('')}
+                            </select>
+                        </div>
+                    `)
+                    .join('')
+                : '<p class="muted">Noch keine Sessions erfasst.</p>';
+
+            return `
+                <div class="deepwork-toggle">
+                    <input type="checkbox" id="deepwork-enabled" ${deepWork.enabled ? 'checked' : ''} onchange="toggleDeepWorkEnabled(this.checked)">
+                    <label for="deepwork-enabled">Deep Work heute gemacht?</label>
+                </div>
+                <div id="deepwork-sessions" style="display: ${deepWork.enabled ? 'block' : 'none'};">
+                    ${sessionsMarkup}
+                    <button type="button" class="add-button" onclick="addDeepWorkSession()">+ Neue Session hinzufügen</button>
+                </div>
+            `;
+        }
+
+        function renderSportSection(dayData) {
+            const sport = dayData.sport || defaultDayTemplate().sport;
+            const isActive = !!sport.done;
+            const selectedType = sport.type || '';
+            const optionsMarkup = SPORT_OPTIONS.map(option => `
+                <option value="${option.value}" ${selectedType === option.value ? 'selected' : ''}>${option.label}</option>
+            `).join('');
+            return `
+                <div class="sport-toggle">
+                    <input type="checkbox" id="sport-done" ${isActive ? 'checked' : ''} onchange="toggleSportDone(this.checked)">
+                    <label for="sport-done">Sport gemacht?</label>
+                </div>
+                <div class="sport-details ${isActive ? 'visible' : ''}">
+                    <div class="field-group">
+                        <label>Sportart</label>
+                        <select onchange="updateSportField('type', this.value)">
+                            <option value="">Auswählen ...</option>
+                            ${optionsMarkup}
+                        </select>
+                        ${selectedType === 'other' ? `
+                            <input type="text" placeholder="Welche Sportart?" value="${escapeHtml(sport.customType || '')}" oninput="updateSportField('customType', this.value)">
+                        ` : ''}
+                    </div>
+                    <div class="field-group">
+                        <label>Zeitraum</label>
+                        <div class="time-note">
+                            <div>
+                                <label>Start</label>
+                                <input type="time" value="${sport.durationFrom || ''}" oninput="updateSportField('durationFrom', this.value)">
+                            </div>
+                            <div>
+                                <label>Ende</label>
+                                <input type="time" value="${sport.durationTo || ''}" oninput="updateSportField('durationTo', this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label>Notizen</label>
+                        <textarea rows="3" placeholder="Wie lief das Training?" oninput="updateSportField('notes', this.value)">${escapeHtml(sport.notes || '')}</textarea>
+                    </div>
+                    <div class="field-group">
+                        <label>Training bewerten</label>
+                        <div class="star-rating">
+                            ${[1, 2, 3, 4, 5].map(value => `
+                                <span class="star sport-star ${Number(sport.rating) >= value ? 'active' : ''}" data-value="${value}" onclick="updateSportRating(${value})">⭐</span>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getSportLabel(sport = {}) {
+            if (sport.type === 'other') {
+                return (sport.customType || 'Sonstige').trim() || 'Sonstige';
+            }
+            const option = SPORT_OPTIONS.find(item => item.value === sport.type);
+            return option ? option.label : 'Sonstige';
+        }
+
+        function renderRatingSection(dayData) {
+            const rating = dayData.uniFocus || 0;
+            return `
+                <div class="star-rating">
+                    ${[1, 2, 3, 4, 5].map(value => `
+                        <span class="star uni-focus-star ${rating >= value ? 'active' : ''}" data-value="${value}" onclick="setUniFocus(${value})">⭐</span>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderMoodSection(dayData) {
+            const mood = dayData.mood || '';
+            return `
+                <div class="emoji-selector">
+                    ${['😢', '😕', '😐', '🙂', '😊', '🤩'].map(emoji => `
+                        <span class="emoji mood-emoji ${mood === emoji ? 'selected' : ''}" onclick="setMood('${emoji}')">${emoji}</span>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderTextareaSection(dayData, fieldKey, placeholder) {
+            const value = dayData.fields[fieldKey] || '';
+            return `
+                <textarea rows="4" placeholder="${placeholder}" oninput="updateField('${fieldKey}', this.value)">${escapeHtml(value)}</textarea>
+            `;
+        }
+
+        function renderTaskNoteContent(config, taskId, noteData = {}, isVisible) {
+            if (!config.noteType) return '';
+            const placeholder = config.notePlaceholder || 'Notizen ...';
+            const normalizedData = typeof noteData === 'string' ? { text: noteData } : noteData;
+            if (config.noteType === 'timeRange') {
+                return `
+                    <div class="task-note ${isVisible ? 'visible' : ''}" data-note="${taskId}">
+                        <div class="time-note">
+                            <div>
+                                <label>Start</label>
+                                <input type="time" value="${normalizedData.from || ''}" oninput="updateTaskNote('${taskId}', 'from', this.value)">
+                            </div>
+                            <div>
+                                <label>Ende</label>
+                                <input type="time" value="${normalizedData.to || ''}" oninput="updateTaskNote('${taskId}', 'to', this.value)">
+                            </div>
+                        </div>
+                        <textarea rows="3" placeholder="${placeholder}" oninput="updateTaskNote('${taskId}', 'text', this.value)">${escapeHtml(normalizedData.text || '')}</textarea>
+                    </div>
+                `;
+            }
+            return `
+                <div class="task-note ${isVisible ? 'visible' : ''}" data-note="${taskId}">
+                    <textarea rows="3" placeholder="${placeholder}" oninput="updateTaskNote('${taskId}', 'text', this.value)">${escapeHtml(normalizedData.text || '')}</textarea>
+                </div>
+            `;
+        }
+
+        function toggleSection(sectionId) {
+            const currentState = appData.sectionState[sectionId];
+            const willExpand = currentState === false;
+            appData.sectionState[sectionId] = willExpand;
+
+            const content = document.getElementById(`content-${sectionId}`);
+            const arrow = document.getElementById(`arrow-${sectionId}`);
+            if (content) {
+                content.classList.toggle('expanded', willExpand);
+            }
+            if (arrow) {
+                arrow.classList.toggle('rotated', willExpand);
+            }
+            saveData();
+        }
+
+        function toggleTask(taskId) {
+            const dayData = getTodayData();
+            dayData.tasks[taskId] = !dayData.tasks[taskId];
+            saveData();
+
+            const checkbox = document.querySelector(`[data-task="${taskId}"]`);
+            if (checkbox) {
+                checkbox.classList.toggle('checked', dayData.tasks[taskId]);
+            }
+            const note = document.querySelector(`[data-note="${taskId}"]`);
+            if (note) {
+                note.classList.toggle('visible', dayData.tasks[taskId]);
+            }
+            updateStats();
+            renderWeekView();
+        }
+
+        function updateTaskNote(taskId, field, value) {
+            const dayData = getTodayData();
+            if (!dayData.taskNotes) {
+                dayData.taskNotes = {};
+            }
+            const currentRaw = dayData.taskNotes[taskId];
+            const current = typeof currentRaw === 'string' ? { text: currentRaw } : (currentRaw || {});
+            const updated = { ...current, [field]: value };
+            dayData.taskNotes[taskId] = updated;
+            saveData();
+            handleTaskNoteSideEffects(taskId, updated);
+        }
+
+        function handleTaskNoteSideEffects(taskId, noteData = {}) {
+            const meta = TASK_META[taskId];
+            if (!meta) return;
+            if (meta.syncGratitude) {
+                syncTaskNoteToGratitude(taskId, noteData);
+            }
+        }
+
+        function syncTaskNoteToGratitude(taskId, noteData = {}) {
+            const dayData = getTodayData();
+            if (!Array.isArray(dayData.gratitude)) {
+                dayData.gratitude = [];
+            }
+            const entryId = `tasknote-${taskId}`;
+            const existingIndex = dayData.gratitude.findIndex(entry => entry.id === entryId);
+            const text = (noteData.text || '').trim();
+            if (!text) {
+                if (existingIndex !== -1) {
+                    dayData.gratitude.splice(existingIndex, 1);
+                    saveData();
+                    renderGratitudeView();
+                }
+                return;
+            }
+            const entry = {
+                id: entryId,
+                text,
+                timestamp: Date.now()
+            };
+            if (existingIndex === -1) {
+                dayData.gratitude.push(entry);
+            } else {
+                dayData.gratitude[existingIndex] = entry;
+            }
+            saveData();
+            renderGratitudeView();
+        }
+
+        function addPlanningSlot() {
+            const dayData = getTodayData();
+            dayData.planning.push({ from: '', to: '', activity: '' });
+            saveData();
+            renderSections();
+        }
+
+        function updatePlanningSlot(index, field, value) {
+            const dayData = getTodayData();
+            if (!dayData.planning[index]) return;
+            dayData.planning[index][field] = value;
+            saveData();
+        }
+
+        function deletePlanningSlot(index) {
+            const dayData = getTodayData();
+            dayData.planning.splice(index, 1);
+            saveData();
+            renderSections();
+        }
+
+        function updateSleepField(field, value) {
+            const dayData = getTodayData();
+            dayData.sleep[field] = value;
+            saveData();
+            if (['hours', 'minutes'].includes(field)) {
+                renderWeekView();
+            }
+        }
+
+        function updateSleepQuality(value) {
+            const dayData = getTodayData();
+            dayData.sleep.quality = value;
+            saveData();
+            document.querySelectorAll('.sleep-star').forEach(star => {
+                const starValue = Number(star.dataset.value);
+                star.classList.toggle('active', starValue <= value);
+            });
+            renderWeekView();
+        }
+
+        function updateSleepFeeling(emoji) {
+            const dayData = getTodayData();
+            dayData.sleep.feeling = emoji;
+            saveData();
+            document.querySelectorAll('.sleep-emoji').forEach(el => {
+                el.classList.toggle('selected', el.textContent === emoji);
+            });
+        }
+
+        function toggleDeepWorkEnabled(enabled) {
+            const dayData = getTodayData();
+            dayData.deepWork.enabled = enabled;
+            if (!enabled) {
+                dayData.deepWork.sessions = [];
+            }
+            saveData();
+            renderSections();
+            renderWeekView();
+        }
+
+        function addDeepWorkSession() {
+            const dayData = getTodayData();
+            if (!dayData.deepWork.enabled) return;
+            dayData.deepWork.sessions.push({ what: '', duration: '', focus: 3 });
+            saveData();
+            renderSections();
+        }
+
+        function updateDeepWorkSession(index, field, value) {
+            const dayData = getTodayData();
+            const session = dayData.deepWork.sessions[index];
+            if (!session) return;
+            session[field] = value;
+            saveData();
+        }
+
+        function removeDeepWorkSession(index) {
+            const dayData = getTodayData();
+            dayData.deepWork.sessions.splice(index, 1);
+            saveData();
+            renderSections();
+        }
+
+        function toggleSportDone(done) {
+            const dayData = getTodayData();
+            dayData.sport.done = done;
+            if (!done) {
+                dayData.sport = { ...defaultDayTemplate().sport, done: false };
+            }
+            saveData();
+            renderSections();
+            renderWeekView();
+        }
+
+        function updateSportField(field, value) {
+            const dayData = getTodayData();
+            dayData.sport[field] = value;
+            if (field === 'type' && value !== 'other') {
+                dayData.sport.customType = '';
+            }
+            saveData();
+            renderSections();
+            renderWeekView();
+        }
+
+        function updateSportRating(value) {
+            const dayData = getTodayData();
+            dayData.sport.rating = value;
+            saveData();
+            document.querySelectorAll('.sport-star').forEach(star => {
+                const starValue = Number(star.dataset.value);
+                star.classList.toggle('active', starValue <= value);
+            });
+            renderWeekView();
+        }
+
+        function setUniFocus(value) {
+            const dayData = getTodayData();
+            dayData.uniFocus = value;
+            saveData();
+            document.querySelectorAll('.uni-focus-star').forEach(star => {
+                const starValue = Number(star.dataset.value);
+                star.classList.toggle('active', starValue <= value);
+            });
+            renderWeekView();
+        }
+
+        function setMood(emoji) {
+            const dayData = getTodayData();
+            dayData.mood = emoji;
+            saveData();
+            document.querySelectorAll('.mood-emoji').forEach(el => {
+                el.classList.toggle('selected', el.textContent === emoji);
+            });
+            renderWeekView();
+        }
+
+        function updateField(fieldKey, value) {
+            const dayData = getTodayData();
+            dayData.fields[fieldKey] = value;
+            saveData();
+        }
+
+        function renderGratitudeView() {
+            const listEl = document.getElementById('gratitude-list');
+            const collectionEl = document.getElementById('gratitude-collection');
+            if (!listEl || !collectionEl) return;
+            const todayEntries = getTodayData().gratitude || [];
+            listEl.innerHTML = todayEntries.length
+                ? todayEntries.map(entry => `
+                    <div class="gratitude-entry">
+                        ${escapeHtml(entry.text)}
+                        <small>${new Date(entry.timestamp).toLocaleTimeString('de-DE')}</small>
+                    </div>
+                `).join('')
+                : '<p class="muted">Heute noch nichts eingetragen.</p>';
+
+            const allEntries = [];
+            Object.entries(appData.days).forEach(([date, day]) => {
+                (day.gratitude || []).forEach(entry => {
+                    allEntries.push({ date, ...entry });
+                });
+            });
+
+            collectionEl.innerHTML = allEntries.length
+                ? allEntries
+                    .sort((a, b) => b.timestamp - a.timestamp)
+                    .map(entry => `
+                        <div class="gratitude-entry">
+                            <strong>${formatShortDateFromString(entry.date)}</strong>
+                            <div>${escapeHtml(entry.text)}</div>
+                            <small>${new Date(entry.timestamp).toLocaleString('de-DE')}</small>
+                        </div>
+                    `)
+                    .join('')
+                : '<p class="muted">Noch keine Einträge vorhanden.</p>';
+        }
+
+        function renderWeekView() {
+            const labelEl = document.getElementById('week-label');
+            const daysEl = document.getElementById('week-days');
+            if (!labelEl || !daysEl) return;
+
+            const weekDates = getWeekDates(appData.weekOffset);
+            labelEl.textContent = `${formatShortDate(weekDates[0])} – ${formatShortDate(weekDates[6])}`;
+            daysEl.innerHTML = weekDates
+                .map(dateObj => {
+                    const dateStr = getLocalDateString(dateObj);
+                    const dayData = appData.days[dateStr];
+                    const tasks = dayData ? countCompletedTasks(dayData) : 0;
+                    const hasDeepWork = dayData && dayData.deepWork && Array.isArray(dayData.deepWork.sessions);
+                    const deepWorkSessions = hasDeepWork ? dayData.deepWork.sessions.length : 0;
+                    const mood = dayData && dayData.mood ? dayData.mood : '–';
+                    const sleepQuality = dayData && dayData.sleep ? dayData.sleep.quality : 0;
+                    const sportDone = dayData && dayData.sport && dayData.sport.done;
+                    const sportSummary = sportDone ? `${getSportLabel(dayData.sport)}${dayData.sport.rating ? ` • ${dayData.sport.rating}⭐` : ''}` : 'Kein Sport';
+                    const success = dayData ? isDaySuccessful(dayData) : false;
+
+                    return `
+                        <div class="week-day-card ${success ? 'week-day-success' : ''}">
+                            <div class="week-day-header">
+                                <div>
+                                    <p class="week-day-name">${WEEKDAY_NAMES[new Date(dateStr + 'T00:00:00').getDay()]}</p>
+                                    <p class="week-day-date">${formatShortDateFromString(dateStr)}</p>
+                                </div>
+                                <span class="week-day-mood">${mood}</span>
+                            </div>
+                            <div class="week-day-stats">
+                                <span>Tasks: ${tasks}/${CHECKBOX_TASK_COUNT}</span>
+                                <span>Deep Work Sessions: ${deepWorkSessions}</span>
+                                <span>Schlafqualität: ${sleepQuality ? `${sleepQuality}⭐` : '–'}</span>
+                                <span>Sport: ${sportSummary}</span>
+                            </div>
+                        </div>
+                    `;
+                })
+                .join('');
+        }
+
+        function updateStats() {
+            const streakEl = document.getElementById('streak');
+            const daysEl = document.getElementById('total-days');
+            const rateEl = document.getElementById('success-rate');
+            const totalDays = Object.keys(appData.days).length;
+
+            const sortedDates = Object.keys(appData.days).sort();
+            let successDays = 0;
+            sortedDates.forEach(date => {
+                if (isDaySuccessful(appData.days[date])) successDays++;
+            });
+
+            const today = new Date(appData.currentDate + 'T00:00:00');
+            let streak = 0;
+            for (let i = 0; i < sortedDates.length; i++) {
+                const checkDate = new Date(today);
+                checkDate.setDate(today.getDate() - i);
+                const key = getLocalDateString(checkDate);
+                if (appData.days[key] && isDaySuccessful(appData.days[key])) {
+                    streak++;
+                } else {
+                    break;
+                }
+            }
+
+            streakEl.textContent = streak;
+            daysEl.textContent = totalDays;
+            rateEl.textContent = totalDays ? `${Math.round((successDays / totalDays) * 100)}%` : '0%';
+        }
+
+        function showView(view, evt) {
+            document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+            const target = document.getElementById(`view-${view}`);
+            if (target) target.classList.add('active');
+
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            if (evt && evt.currentTarget) {
+                evt.currentTarget.classList.add('active');
+            }
+
+            if (view === 'gratitude') {
+                renderGratitudeView();
+            }
+            if (view === 'weeks') {
+                renderWeekView();
+            }
+            if (view === 'more') {
+                renderMoreView();
+            }
+        }
+
+        function renderMoreView() {
+            const button = document.getElementById('edit-mode-btn');
+            if (button) {
+                button.textContent = appData.editMode ? 'Bearbeitungsmodus beenden' : 'Bearbeitungsmodus aktivieren';
+            }
+        }
+
+        function toggleEditMode() {
+            appData.editMode = !appData.editMode;
+            saveData();
+            renderSections();
+            renderMoreView();
+        }
+
+        function moveSection(sectionId, direction) {
+            const index = appData.sectionOrder.indexOf(sectionId);
+            if (index === -1) return;
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= appData.sectionOrder.length) return;
+            const [removed] = appData.sectionOrder.splice(index, 1);
+            appData.sectionOrder.splice(newIndex, 0, removed);
+            saveData();
+            renderSections();
+        }
+
+        function changeWeek(delta) {
+            appData.weekOffset += delta;
+            saveData();
+            renderWeekView();
+        }
+
+        function getWeekDates(offset = 0) {
+            const today = new Date(appData.currentDate + 'T00:00:00');
+            const day = today.getDay();
+            const mondayOffset = (day + 6) % 7;
+            const monday = new Date(today);
+            monday.setDate(monday.getDate() - mondayOffset + offset * 7);
+            const base = monday.getTime();
+            return Array.from({ length: 7 }, (_, i) => new Date(base + i * 86400000));
+        }
+
+        function shiftDay(delta) {
+            const current = new Date(appData.currentDate + 'T00:00:00');
+            current.setDate(current.getDate() + delta);
+            appData.currentDate = getLocalDateString(current);
+            appData.weekOffset = 0;
+            saveData();
+            renderAll();
+        }
+
+        function renderAll() {
+            updateDateLabel();
+            renderSections();
+            updateStats();
+            renderGratitudeView();
+            renderWeekView();
+            renderMoreView();
+        }
+
+        function updateDateLabel() {
+            const label = document.getElementById('current-date-label');
+            if (label) {
+                label.textContent = formatLongDate(appData.currentDate);
+            }
+        }
+
+        function exportData() {
+            const payload = JSON.stringify(appData, null, 2);
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(payload).then(() => {
+                    alert('Daten wurden in die Zwischenablage kopiert.');
+                }).catch(() => downloadBackup(payload));
+            } else {
+                downloadBackup(payload);
+            }
+        }
+
+        function downloadBackup(payload) {
+            const blob = new Blob([payload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'fokustracker-backup.json';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function resetData() {
+            if (!confirm('Möchtest du wirklich alle Daten löschen?')) return;
+            localStorage.removeItem(STORAGE_KEY);
+            appData = cloneState(appStateDefaults);
+            renderAll();
+        }
+
+        function escapeHtml(value = '') {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function countCompletedTasks(day) {
+            return Object.values(day.tasks || {}).filter(Boolean).length;
+        }
+
+        function isDaySuccessful(day) {
+            if (!CHECKBOX_TASK_COUNT) return false;
+            return countCompletedTasks(day) >= Math.ceil(CHECKBOX_TASK_COUNT * 0.6);
+        }
+
+        function formatLongDate(dateStr) {
+            const date = new Date(dateStr + 'T00:00:00');
+            return date.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        }
+
+        function formatShortDate(date) {
+            return date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+        }
+
+        function formatShortDateFromString(dateStr) {
+            return formatShortDate(new Date(dateStr + 'T00:00:00'));
+        }
+
+        function init() {
+            loadData();
+            renderAll();
+            window.addEventListener('beforeunload', saveData);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
+
